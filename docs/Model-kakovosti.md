@@ -42,7 +42,7 @@
 | M2 | Časovno obnašanje | p95 odzivnega časa API pri λ | < 500 ms | 0,5–1 s | > 1 s |
 | M3 | Časovno obnašanje | p99 odzivnega časa API pri λ | < 1 s | 1–2 s | > 2 s |
 | M4 | Zmogljivost | največja vzdržna obremenitev | ≥ 100 req/s | 50–100 req/s | < 50 req/s |
-| M5 | Testabilnost | avtonomna testabilnost | ≥ 90 % | 70–90 % | < 70 % |
+| M5 | Testabilnost | stopnja avtomatizacije testov | ≥ 80 % | 50–80 % | < 50 % |
 
 **Karakteristika** ustreza, če ustrezajo vse njene metrike; sprejemljiva, če nobena ne "ne ustreza".
 
@@ -62,10 +62,11 @@
 - **Formula:** najvišja obremenitev, pri kateri v ustaljenem stanju še velja p95 < 500 ms in napake < 1 %.
 - **Način:** k6 test s stopnjami: od 50 req/s, korak +25 req/s, vsaka stopnja 5 min ustaljenega stanja; do prve neuspešne stopnje. Okolje kot pri M2. 3 ponovitve, poroča se najnižja.
 
-### M5 – Avtonomna testabilnost (MTe-2-S)
+### M5 – Stopnja avtomatizacije testov
 
-- **Formula:** `A / B`; B = avtomatizirani testi, odvisni od zunanjih sistemov (MongoDB, Firebase, FCM), A = tisti, ki tečejo z nadomestki (mock, emulator, za test ustvarjena baza).
-- **Način:** statični pregled odvisnosti vsakega testa + zagon celotne zbirke (backend + e2e) brez omrežja navzven in brez poverilnic. Test, ki uspe, je avtonomen; pri neuspehu se loči odvisnost od napake v kodi.
+- **Formula:** `A / B`; B = vsi funkcionalni testni primeri (ročni + avtomatizirani), A = avtomatizirani testni primeri.
+- **Način:** popis vseh testnih primerov iz testne specifikacije ([Testni-scenariji-webapp.md](Testni-scenariji-webapp.md)) in avtomatizirane zbirke ([`e2e/web/`](../e2e/web/)); vsak testni primer se šteje enkrat, z oznako ročni / avtomatiziran.
+- **Pravila:** avtomatiziran = izvede se in oceni brez človeka (zagon v CI, samodejna asercija). Primer z ročnim korakom (npr. vizualni pregled) = ročni. Unit testi se ne štejejo, ker so po definiciji avtomatizirani in bi delež umetno zvišali.
 
 ---
 
@@ -77,16 +78,16 @@
 | **M2** | Da – neposredna mera; p95, ker povprečje skrije počasne zahtevke. Brez internetne zakasnitve | Da – k6 in seed obstajata; pripraviti profil z ogrevanjem in večji seed | Nielsen: do 1 s uporabnik ne izgubi toka; 500 ms pusti rezervo. λ je predpostavka |
 | **M3** | Da – zajame najpočasnejše zahtevke | Da – isti zagon, 30.000 vzorcev | 1 s Nielsen; 2 s = zaznan zastoj|
 | **M4** | Da – zmogljivost = največja obremenitev, pri kateri so zahteve še izpolnjene; stopnje so neodvisne od hitrosti naraščanja | Da – obstoječi stresni test (≈ 190 req/s) dokazuje izvedljivost; preoblikovati v stopnje | 2 × λ rezerva za konice in rast |
-| **M5** | Da – mera MTe-2-S. Meri izolacijo, ne kakovosti testov | Da – zagon v Docker omrežju brez izhoda | testna piramida: od pravih sistemov smejo biti odvisni le sistemski testi (≈ 10 %) |
+| **M5** | Delno – testabilnost vključuje učinkovitost izvajanja testov; avtomatiziran test se izvede brez človeškega napora in ob vsaki spremembi. Omejitev: je procesna mera (odvisna tudi od vložka ekipe) in ne meri kakovosti testov | Da – ročni scenariji in e2e zbirka obstajata; pripraviti popis testnih primerov z oznako | odločitev avtorja: regresijske teste je smiselno avtomatizirati, ročno ostane raziskovalno in uporabniško testiranje (≈ 20 %) |
 
 ---
 
 ## 4. Načrt presoje
 
 - **Okolje:** ločen testni računalnik (backend + MongoDB v Dockerju z omejitvami virov), ločen generator obremenitve, testni Firebase projekt, push obvestila izklopljena, vse na istem commitu.
-- **Priprava:** operativni profil endpointov, k6 profila (obremenitveni, stopnje), večji seed, e2e brez ponovitev, izolirano omrežje za M5.
+- **Priprava:** operativni profil endpointov, k6 profila (obremenitveni, stopnje), večji seed, e2e brez ponovitev, popis testnih primerov za M5.
 - **Vrstni red:** M5 → M1 (3×) → M2, M3 (3×) → M4 (3×). Pred vsakim k6 testom ponovni zagon kontejnerjev in ponastavitev podatkov.
-- **Rezultati:** poglavje 5; surovi podatki (JUnit XML, k6 povzetki, pregled odvisnosti testov za M5) s commit hashem.
+- **Rezultati:** poglavje 5; surovi podatki (JUnit XML, k6 povzetki, popis testnih primerov za M5) s commit hashem.
 
 ---
 
